@@ -451,7 +451,7 @@ PSK_señal del enjambre de faros, no es una librería PQ de propósito
 general.
 
 **Compatibilidad por adición.** Un peer sin clave ML-KEM — tres claves
-(legado) o la APK SanJorge, que se hizo **sin PQ a propósito** — habla
+(legado, como versiones `1.6` anteriores al parche `0022`) — habla
 IK clásico con un nodo PQ. La red jamás se parte por esto. El
 respondedor decide la rama por el LARGO del mensaje: **downgrade
 imposible por diseño**, cualquier adulteración revienta ruidosa.
@@ -469,7 +469,7 @@ sobre el MISMO mensaje, ambas obligatorias (`pkg/pq/firma.go`,
 |---|---|
 | Consola Derinkuyu | **Viva**: re-importá el peer con las 4 claves (`acl import <did> <ed> <x> <kem>`) en ambos nodos y el túnel pasa a híbrido solo. `share`/`whoami` ya muestran PubKem + Huella PQ |
 | node.key | Migración v2 atómica: semilla ML-KEM con backup `.bak`; si algo falla, arranca en legado — jamás pierde el DID |
-| APK SanJorge / Sãso | **Sin PQ a propósito** (Lite `1.8.0+18` y Full `2.2.0+22` en `94b140e`): habla IK clásico con nodos PQ — la red no se parte. Mensajes y PTT Codec2 2400 bps (`__C2__`, tope 10 s) operan `DIRECT + RELAY`; VoIP (`amrnb`) opera `SOLO POR DIRECT`. Cuando el SDK exporte/importe las 4 claves, sube a híbrido sin tocar nada más |
+| APK Sãso (Lite / Full) | **Viva (`0022` / `94b140e`)**: Sãso Lite `1.8.0+18` y Sãso Full `2.2.0+22` ya exportan/importan `PubKem` (4ª clave) y negocian sesión **IKpsk2 híbrida (`X25519 + ML-KEM-768`)** con huella PQ de 16 chars (degradando solo a IK clásico con nodos legados de 3 claves). Mensajes y PTT Codec2 2400 bps (`__C2__`, tope 10 s) operan `DIRECT + RELAY`; VoIP (`amrnb`) opera `SOLO POR DIRECT` |
 | Anti-impersonación | El chequeo PeerStatic-vs-ACL cubre ambas ramas (IK e IKpsk2): impostor = sesión descartada |
 
 Detalle fino: `AUDITORIA_33b8d17.md` §3 · `docs/ANEXO-DISENO-CRYPTO-PQ-v1.md` ·
