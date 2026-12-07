@@ -1,7 +1,7 @@
 # CONCLUSIONES — Auditoría de Seguridad, "Jaula de Faraday" y Evidencia Pública de `xionia-kernel` (Base `94b140e`)
 
 **Fecha:** 7 de diciembre de 2026  
-**Alcance:** Análisis consolidado de los 6 artefactos de producción de la base congelada `94b140ec9ec514ed0050360944949c8da100bd96` sometidos a **Hybrid Analysis / CrowdStrike Falcon Sandbox**.
+**Alcance:** Análisis consolidado de los 6 artefactos de producción de la base congelada `94b140ec9ec514ed0050360944949c8da100bd96` sometidos a **Hybrid Analysis / CrowdStrike Falcon Sandbox** y verificación binaria directa.
 
 ---
 
@@ -23,29 +23,33 @@
 
 ---
 
-## 2. ¿Por qué NO aparece Criptografía Poscuántica (PQ) en las detecciones?
+## 2. ¿Por qué NO aparece Criptografía Poscuántica (PQ) en las detecciones YARA?
 
-Llama la atención que YARA detecte `ChaCha20`, `AES` y `DES`, pero no reporte `ML-KEM-768` ni `ML-DSA-65`. La explicación técnica tiene dos niveles exactos:
+Llama la atención que YARA detecte `ChaCha20`, `AES` y `DES`, pero no reporte `ML-KEM-768` ni `ML-DSA-65`. La explicación técnica tiene dos partes verificadas directamente sobre los binarios:
 
-### A. Binarios donde PQ no está presente por diseño
-1. **`faro-server` (`amd64` y `arm64`):** El Faro **no participa en el cifrado de sesiones ni maneja PQ**. Es un casamentero amnésico que verifica únicamente la firma `Ed25519` del `Gate` y reenvía blobs opacos (`ICE_INFO` y `RELAY`). *(La cadena `kem_id` que aparece en el reporte de `faro-server-linux-arm64` pertenece a tablas internas de TLS 1.3 de la stdlib `crypto/tls` de Go, no a `pkg/pq`).*
-2. **APKs Android (`Saso-Lite-1.8.apk` y `Saso-2.2.0-opucodec.apk`):** En la base `94b140e`, las aplicaciones móviles están compiladas **sin PQ a propósito** (hablan `Noise IK` clásico con nodos PQ para mantener compatibilidad sin fragmentar la red).
+### A. Qué binarios llevan PQ realmente (verificado por inspección binaria)
+1. **Consolas `derinkuyu` (`amd64` y `arm64`) Y ambas APKs Android (`Saso-Lite-1.8.apk` y `Saso-2.2.0-opucodec.apk`) SÍ llevan PQ compilado y activo (`pkg/pq` / `0022`):**
+   - La inspección directa con `strings` sobre `lib/arm64-v8a/libxionia.so` dentro de **ambos APKs** confirma la presencia exacta del stack híbrido:
+     - `xionia/pq/v1/ikpsk2/x25519+mlkem768`
+     - `creando handshake Noise IKpsk2: %w`
+     - `armando estado IKpsk2: %w`
+     - `ReadMessage (msg1 PQ): %w` y `WriteMessage (msg2 PQ): %w`
+     - `PubKem:` / `mlkem: invalid ciphertext length` / `mlkem: PCT failed`
+   - Asimismo, `derinkuyu-linux-arm64` expuso en el reporte de Hybrid Analysis las cadenas `"creando handshake Noise IKpsk2: %w"` y `"node.key corrupto: PrivKem len=%d (esperado %d)"`.
+   - Todas las aplicaciones finales (`derinkuyu`, `Saso-Lite` y `Saso-Full`) negocian sesiones híbridas **IKpsk2 (`X25519 + ML-KEM-768`)** cuando ambos pares tienen las 4 claves en ACL, degradando únicamente con nodos legados de 3 claves.
+2. **`faro-server` (`amd64` y `arm64`) NO lleva PQ por diseño:**
+   - El Faro es un casamentero amnésico que jamás descifra sesiones ni intercambia claves de sesión: solo verifica firmas `Ed25519` del `Gate` y reenvía blobs opacos (`ICE_INFO` y `RELAY`). *(La cadena `kem_id` que aparece en el reporte de `faro-server-linux-arm64` pertenece a tablas internas de TLS 1.3 de `crypto/tls` de Go).*
 
-### B. En `derinkuyu` (que SÍ lleva PQ): por qué YARA no la etiqueta
-`derinkuyu` sí compila `pkg/pq` (`crypto/mlkem` ML-KEM-768 FIPS 203 y `crypto/mldsa` ML-DSA-65 FIPS 204), pero no salta en las reglas de Hybrid Analysis por tres motivos concretos:
-1. **Reglas YARA clásicas desactualizadas respecto a FIPS 203/204:** Los escáneres públicos buscan tablas de constantes clásicas muy conocidas (S-boxes de `DES`/`AES`, constantes de `ChaCha20` o OIDs de `RSA`/`ECDSA`). La implementación pura en Go (`crypto/mlkem` / `crypto/mldsa`) opera con aritmética modular polinomial (NTT) sin tablas S-box clásicas ni dependencias externas tipo `liboqs`, por lo que las reglas YARA genéricas aún no tienen firma popular para ella.
-2. **Compilación *stripped* (`-ldflags="-s -w"`):** Se eliminaron los nombres de símbolos internos (`crypto/mlkem.Decapsulate`, etc.) para reducir tamaño en binarios portables.
-3. **Ejecución en vivo aislada (sin par en ACL):** Cuando `derinkuyu-linux-amd64` corrió dentro de la VM de Ubuntu, no tenía ningún peer en su `acl.json` con el cual negociar un handshake `IKpsk2` (solo pudo enviar el `ANNOUNCE` inicial al Faro).
-
-**La prueba de que PQ SÍ está compilada dentro de `derinkuyu` aparece igualmente en el reporte:** en la sección `Informative` de `derinkuyu-linux-arm64`, el volcado de strings literales capturó exactamente las cadenas de `pkg/pq` y `pkg/session`:
-- `"creando handshake Noise IKpsk2: %w"`
-- `"node.key corrupto: PrivKem len=%d (esperado %d)"`
+### B. Por qué los escáneres de malware no etiquetan "PQ"
+1. **Ausencia de reglas YARA populares para FIPS 203/204:** Los motores YARA de los sandboxes buscan constantes clásicas históricas (S-boxes de `DES`/`AES`, constantes de `ChaCha20` o OIDs clásicos). La implementación pura en la stdlib de Go 1.27 (`crypto/mlkem` y `crypto/mldsa`) opera con aritmética modular polinomial (NTT) sin tablas S-box clásicas ni dependencias de `liboqs`.
+2. **Compilación *stripped* (`-ldflags="-s -w"`):** Elimina nombres de funciones internas de la tabla de símbolos.
+3. **Ejecución en vivo sin par en ACL:** En la VM de Ubuntu del sandbox, `derinkuyu-linux-amd64` arrancó en frío sin pares en `acl.json`, por lo que solo realizó el `ANNOUNCE` inicial al Faro sin completar un handshake `IKpsk2` en vivo.
 
 ---
 
 ## 3. ¿Estos informes fortalecen o debilitan a `xionia-kernel`?
 
-**La respuesta técnica es categórica: lo fortalecen enormemente**, siempre y cuando se publiquen acompañados de su interpretación técnica y no solo como un enlace suelto con el número heurístico (`35/100` o `51/100`).
+**La respuesta técnica es categórica: lo fortalecen enormemente**, siempre que se publiquen acompañados de su interpretación técnica y no como un enlace suelto con el número heurístico (`35/100` o `51/100`).
 
 ### A. Evidencia empírica de "Jaula de Faraday" y Cero Puertas Traseras
 Lo más valioso de estos 6 informes no es solo el `0/27` de los antivirus, sino lo que **CrowdStrike Falcon Sandbox observó al ejecutar los binarios en vivo en Linux**:
@@ -61,36 +65,32 @@ Lo más valioso de estos 6 informes no es solo el `0/27` de los antivirus, sino 
    - **0 trackers:** No hay Firebase, Google Play Services, Google Analytics, Crashlytics ni SDKs publicitarios.
    - **Permisos acotados:** No existen `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION`, `READ_CONTACTS`, `READ_SMS` ni `CALL_PHONE`. Los únicos permisos sensibles (`RECEIVE_BOOT_COMPLETED` y `RECORD_AUDIO`) son indispensables para funcionar **sin Google FCM** (reinicio del daemon tras reboot) y para el **PTT / VoIP** bajo acción del usuario.
 4. **Trazabilidad fuente ↔ binario:**
-   - El análisis de `faro-server-linux-amd64` extrajo directamente la huella de compilación incrustada en el ELF: `github.com/mamanga1/xionia-kernel/cmd/faro-server v0.0.0-20261204124823-94b140ec9ec5` (`94b140e`). Esto permite demostrar que el binario público corresponde al commit congelado de producción.
+   - El análisis de `faro-server-linux-amd64` extrajo directamente la huella de compilación incrustada en el ELF: `github.com/mamanga1/xionia-kernel/cmd/faro-server v0.0.0-20261204124823-94b140ec9ec5` (`94b140e`).
 
-### B. ¿Qué puntos débiles o riesgos de percepción exponen estos informes? (Honestidad técnica)
-Para no caer en triunfalismo ni dejar flancos abiertos ante un auditor exigente:
-
-1. **Los carteles rojos heurísticos (`Verdict: Malicious 51/100` en APK y `Suspicious 35/100` en `amd64`):**
-   - Si un usuario común abre el enlace de Hybrid Analysis sin explicación, ve la palabra `Malicious` arriba aunque abajo diga `0/26` antivirus.
-   - **Mitigación:** Publicar siempre los informes completos junto a su explicación sección por sección (como los `.md` generados), destacando `0/23`, `0/26`, `0/27`, `0/25` y `CrowdStrike Falcon: Clean`.
+### B. Puntos de atención (honestidad técnica)
+1. **Carteles rojos heurísticos (`51/100` en APK y `35/100` en `amd64`):**
+   Publicar siempre los reportes junto a su desglose técnico (destacando `0/23`, `0/26`, `0/27`, `0/25` y `CrowdStrike Falcon: Clean`) para evitar malas interpretaciones por reglas estáticas de `RECEIVE_BOOT_COMPLETED`, `RECORD_AUDIO` o compilación estática `-s -w`.
 2. **Certificado de firma `debug.keystore` en las APKs (`5670e08a...`):**
-   - Hoy ambas APKs figuran firmadas con `~/.android/debug.keystore` (`SHA1withRSA`). Antes de escalar a distribución masiva / repo F-Droid propio, pasar a una keystore `release` (`RSA 4096` / `SHA256withRSA`) mejora la reputación frente a Play Protect y permite actualizaciones limpias sin reinstalar.
+   Antes de escalar a distribución masiva / repo F-Droid propio, pasar a keystore `release` (`RSA 4096` / `SHA256withRSA`) mejora reputación frente a Play Protect y habilita actualizaciones limpias sin desinstalar.
 3. **Límite natural de un sandbox de 60 segundos:**
-   - El sandbox ejecuta un solo nodo aislado (sin un par remoto en ACL ni conversación activa). Por eso no puede observar la **transición a `DIRECT`**, el **silencio total del Faro tras negociar `ICE`**, ni una sesión `XFER` / `remote` SSH completa.
+   El sandbox ejecuta un solo nodo aislado sin un par remoto en ACL. Por eso no observa una sesión completa entre dos nodos (`DIRECT`, `XFER`, `remote`, `IKpsk2` en el cable).
 
 ---
 
 ## 4. Cómo cerrar la Demostración Pública Total (El Paquete Irrefutable)
 
-Estos 6 informes de Hybrid Analysis cubren la mitad estática/unitaria ("el binario no tiene malware, ni trackers, ni `phone-home`"). Para completar la demostración ante clientes, empresas o gobiernos con la mitad dinámica multi-nodo ("la comunicación real cursa solo entre pares y el Faro solo señaliza"), el paquete público en `xionia.uk` se cierra con 3 pruebas reproducibles en vivo:
+Estos 6 informes de Hybrid Analysis cubren la mitad unitaria ("el binario no tiene malware, ni trackers, ni `phone-home`"). La demostración se completa con 4 pruebas reproducibles entre nodos reales:
 
-1. **Prueba del "Apagón del Faro":** dos nodos estableciendo túnel `DIRECT` (`derinkuyu` o `Sãso`), deteniendo el servicio `faro-server` en vivo (`systemctl stop faro`) y demostrando que el chat, `xfer`, `remote` y VoIP siguen funcionando sin interrupciones con el Faro apagado.
-2. **Prueba en LAN sin salida a Internet:** dos nodos + un `faro-server` local en una red con acceso WAN bloqueado en firewall, verificando comunicación E2E completa sin depender de ningún servidor externo.
-3. **Captura `.pcap` auditable (`tcpdump` / Wireshark):** mostrando en tráfico real que, tras el intercambio `ANNOUNCE` / `ICE_INFO`, el tráfico útil viaja únicamente `IP_A <-> IP_B` cifrado (`ChaCha20-Poly1305`) y el tráfico hacia el Faro cae a 0 bytes de datos de usuario.
+1. **Suite criptográfica reproducible (`go test -v ./pkg/pq ./pkg/session`):** `12/12` en `pkg/pq` y `28/28` en `pkg/session` en verde, verificando `ML-KEM-768`, `ML-DSA-65`, `IKpsk2` y rechazo ante manipulación/downgrade.
+2. **Prueba del "Apagón del Faro":** dos nodos estableciendo túnel `DIRECT`, deteniendo `faro-server` en vivo (`systemctl stop faro`) y manteniendo comunicación P2P continua con el Faro apagado.
+3. **Prueba en LAN sin salida a Internet:** dos nodos + `faro-server` local sin ruta WAN, comprobando cero dependencias externas.
+4. **Captura `.pcap` auditable (`tcpdump` / Wireshark):** mostrando en el cable el primer datagrama del handshake `IKpsk2` (**1218 bytes** híbrido PQ vs **96 bytes** clásico), la transición directa `IP_A <-> IP_B` (`ChaCha20-Poly1305`) y 0 bytes de tráfico de usuario hacia el Faro.
 
 ---
 
 ## 5. Conclusión Final
 
-Los 6 reportes de Hybrid Analysis / CrowdStrike Falcon Sandbox **validan independientemente los pilares de `xionia-kernel`**:
-- **Cero detecciones antivirus** en toda la suite Android y Linux (`0/23`, `0/26`, `0/27`, `0/25`).
-- **Cero conexiones ocultas y cero archivos residuales fuera de `~/.xion/`** comprobado en ejecución real.
-- **Cifrado real (`ChaCha20`, `Noise IK/IKpsk2`, `PrivKem`) compilado en los binarios**, sin rastreadores ni permisos encubiertos.
-
-Con la base `94b140e` congelada, los binarios verificados y la documentación alineada, `xionia-kernel` cuenta con evidencia técnica auditable para sostener tanto la distribución gratuita (`Sãso Lite 1.8`, `derinkuyu`, `faro-server` anónimo) como la futura escalada comercial (Registro de Identidad opt-in, Edge Faros y solapas Pro).
+Los 6 reportes de Hybrid Analysis / CrowdStrike Falcon Sandbox, sumados a la verificación binaria directa de `libxionia.so` y `go test ./pkg/pq ./pkg/session`, demuestran que `xionia-kernel` (`94b140e`):
+- Tiene **0% de detecciones antivirus** en toda la suite Android y Linux (`0/23`, `0/26`, `0/27`, `0/25`).
+- Presenta **0 conexiones ocultas y 0 escrituras fuera de `~/.xion/`** en ejecución real.
+- Incorpora **criptografía poscuántica híbrida (`X25519 + ML-KEM-768` / `IKpsk2`) activa tanto en `derinkuyu` como en `Saso-Lite-1.8.apk` y `Saso-2.2.0-opucodec.apk`**, sin rastreadores ni permisos encubiertos.
