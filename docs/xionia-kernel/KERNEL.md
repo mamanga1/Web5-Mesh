@@ -6,7 +6,7 @@ identidad criptográfica, túneles cifrados. Desde la v9.2, además, curte cada
 sesión con dos alfabetos (X25519 + ML-KEM-768) y abre el host remoto por DID
 — sin exponer un solo puerto.
 
-**Versión de este documento:** kernel v9.2.4 (parches 0016/0017 en producción) · release v1.5 · noviembre de 2026
+**Versión de este documento:** kernel v9.2.4 (base congelada `94b140e`, parches `0055+0056` en producción) · Sãso Lite `1.8` / Full `2.2` · diciembre de 2026
 **Fuente:** github.com/mamanga1/xionia-kernel · Releases: github.com/mamanga1/xionia-xtp
 
 ---
@@ -374,7 +374,7 @@ Cuando XionIA sea auditado, el enfoque será dual:
 3. **Concurrencia** — race conditions. Regla interna del proyecto: cada cleanup
    solo limpia su propio estado, locks de lectura cortos, gatillos de a dos.
    GATE de la casa: `go build ./... && go vet ./... && go test -race -count=1 ./...`
-   — 16/16 paquetes en verde, obligatorio antes de cualquier release. Parches
+   — 17/17 paquetes en verde, obligatorio antes de cualquier release. Parches
    numerados con sha256 verificado en pre-vuelo.
 4. **Superficie de ataque del runtime** — Go + host OS. Regla operativa: el faro
    de producción compila siempre su propio binario (pull → build → restart); los
@@ -427,7 +427,7 @@ Cuando XionIA sea auditado, el enfoque será dual:
 | Auditoría formal | Verificación matemática de la FSM | 🔄 Horizonte |
 | Enjambre CF (buzón v1) | Bootstrap por HTTPS/443 a dominios inocuos: anillo híbrido de dos tiers (Cloudflare + faros soberanos), POST ≤4 KB, lectura única, TTL 120 s — **CF nunca solo** | 🔄 Diseño aprobado |
 | XIP-1 «tarjeta sellada» | Primer contacto sin canal privado: código corto humano + PAKE + blob efímero de un solo uso (TTL 15 min) en el buzón — el faro como caja de canje ciega | 🔄 Diseño |
-| Voz Zappa (SanJorge 2.0) | Opus como un canal más de la sesión híbrida — cero servidores de voz; la media jamás pasa por el edge | 🔄 Planificado |
+| Voz Zappa (Sãso 2.2) | VoIP `amrnb` `SOLO POR DIRECT` (`SendDirect` en `CALL:*`) + PTT Codec2 2400 bps (`__C2__`, tope 10 s, `DIRECT + RELAY`, interoperable con Lite `1.8`) | ✅ Producción (`94b140e`) |
 | SLH-DSA (ancla génesis) | Solo si algún día hace falta; exigiría `x/crypto/slhdsa` (terceros) — con nod explícito (R4) | 🔄 Reservado |
 
 > **Nota sobre Forward Secrecy:** Noise IKpsk2 proporciona FS por handshake — cada
@@ -463,10 +463,11 @@ cada uno con su documento de diseño y sin una línea de código antes del nod:
   abrir, canjeable una única vez con un código corto dictado por cualquier canal
   (WhatsApp incluido: canal de códigos desechables, no de secretos). Cierre
   anti-MITM: Huella PQ por voz.
-- **Zappa (SanJorge 2.0)** es la voz sobre la sesión híbrida: Opus como un canal
-  más de la sesión que ya multiplexa chat, túneles y xfer. Cero servidores de
-  voz; la media jamás pasa por el edge. Es también donde arranca la caja: el
-  core queda gratis para siempre — el cobro empieza con lo nuevo.
+- **Zappa (Sãso 2.2)** lleva la voz sobre la sesión sin servidores dedicados de
+  voz: mensajes y PTT Codec2 2400 bps (`__C2__`, tope 10 s) operan `DIRECT + RELAY`,
+  y el VoIP (`amrnb`) opera **`SOLO POR DIRECT`** hasta escalar a faros más potentes
+  que incluyan **Edge Faros**. Es también donde arranca la caja: el core queda gratis
+  para siempre — el cobro empieza con lo nuevo (registro opt-in de nombres, Edge Faros, solapas Pro).
 
 ---
 
@@ -478,4 +479,4 @@ cada uno con su documento de diseño y sin una línea de código antes del nod:
 
 *Documento técnico de XionIA — Fernando Martin Lopez, Corrientes, Argentina* 🧉
 
-*Actualizado a v9.2.4 (parches 0016/0017 en producción) · release v1.5 · noviembre de 2026*
+*Actualizado a v9.2.4 (base congelada `94b140e`, parches `0055+0056` en producción) · Sãso Lite `1.8` / Full `2.2` · diciembre de 2026*
