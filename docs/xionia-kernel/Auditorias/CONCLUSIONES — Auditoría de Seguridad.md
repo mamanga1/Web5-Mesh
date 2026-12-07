@@ -1,7 +1,7 @@
 # CONCLUSIONES — Auditoría de Seguridad, "Jaula de Faraday" y Evidencia Pública de `xionia-kernel` (Base `94b140e`)
 
 **Fecha:** 7 de diciembre de 2026  
-**Alcance:** Análisis consolidado de los 6 artefactos de producción de la base congelada `94b140ec9ec514ed0050360944949c8da100bd96` sometidos a **Hybrid Analysis / CrowdStrike Falcon Sandbox** y verificación binaria directa.
+**Alcance:** Análisis consolidado de los 6 artefactos de producción de la base congelada `94b140ec9ec514ed0050360944949c8da100bd96` sometidos a **Hybrid Analysis / CrowdStrike Falcon Sandbox**, verificación binaria directa y suite criptográfica oficial Go 1.27 + `-race`.
 
 ---
 
@@ -77,20 +77,39 @@ Lo más valioso de estos 6 informes no es solo el `0/27` de los antivirus, sino 
 
 ---
 
-## 4. Cómo cerrar la Demostración Pública Total (El Paquete Irrefutable)
+## 4. Conformidad Matemática y Criptográfica Verificada (Go 1.27 + `-race`)
 
-Estos 6 informes de Hybrid Analysis cubren la mitad unitaria ("el binario no tiene malware, ni trackers, ni `phone-home`"). La demostración se completa con 4 pruebas reproducibles entre nodos reales:
+Para respaldar la fortaleza matemática del cifrado más allá de los sandboxes antivirus, se ejecutó la suite criptográfica estándar de Go 1.27 (vectores oficiales NIST / FIPS) junto con los paquetes propios `pkg/pq` y `pkg/session` sin caché (`-count=1`) y con detector de condiciones de carrera (`-race`):
 
-1. **Suite criptográfica reproducible (`go test -v ./pkg/pq ./pkg/session`):** `12/12` en `pkg/pq` y `28/28` en `pkg/session` en verde, verificando `ML-KEM-768`, `ML-DSA-65`, `IKpsk2` y rechazo ante manipulación/downgrade.
-2. **Prueba del "Apagón del Faro":** dos nodos estableciendo túnel `DIRECT`, deteniendo `faro-server` en vivo (`systemctl stop faro`) y manteniendo comunicación P2P continua con el Faro apagado.
-3. **Prueba en LAN sin salida a Internet:** dos nodos + `faro-server` local sin ruta WAN, comprobando cero dependencias externas.
-4. **Captura `.pcap` auditable (`tcpdump` / Wireshark):** mostrando en el cable el primer datagrama del handshake `IKpsk2` (**1218 bytes** híbrido PQ vs **96 bytes** clásico), la transición directa `IP_A <-> IP_B` (`ChaCha20-Poly1305`) y 0 bytes de tráfico de usuario hacia el Faro.
+```text
+go test -count=1 crypto/mlkem crypto/mldsa crypto/ed25519 crypto/ecdh
+ok  crypto/mlkem    21.947s   (FIPS 203 — ML-KEM-768)
+ok  crypto/mldsa    51.090s   (FIPS 204 — ML-DSA-65)
+ok  crypto/ed25519  28.116s   (Firmas identidad / Gate)
+ok  crypto/ecdh     22.144s   (X25519)
+
+go test -count=1 -race ./pkg/pq ./pkg/session
+ok  github.com/mamanga1/xionia-kernel/pkg/pq       1.135s   (12/12 PASS)
+ok  github.com/mamanga1/xionia-kernel/pkg/session  1.653s   (28/28 PASS)
+```
+
+- **Pruebas unitarias cubiertas en `pkg/pq` y `pkg/session`:** roundtrips FIPS 203/204, co-firmas Ed25519+ML-DSA-65 (3376 B), rechazo implícito ante manipulación de ciphertext (`TestRechazoImplicitoTamperCT`), separación de dominio, handshake `IKpsk2` punto a punto, degradación controlada con nodos legados de 3 claves, bloqueo ruidoso de downgrade (`TestMsg1AdulteradoReviertaRuidoso`), ventana anti-replay y concurrencia limpia bajo `-race`.
 
 ---
 
-## 5. Conclusión Final
+## 5. Cómo cerrar la Demostración Pública Total (El Paquete Irrefutable)
 
-Los 6 reportes de Hybrid Analysis / CrowdStrike Falcon Sandbox, sumados a la verificación binaria directa de `libxionia.so` y `go test ./pkg/pq ./pkg/session`, demuestran que `xionia-kernel` (`94b140e`):
+Con los 6 informes de Hybrid Analysis y la suite criptográfica ya en verde, la demostración pública en `xionia.uk` se completa con 3 pruebas de campo reproducibles entre nodos reales:
+
+1. **Prueba del "Apagón del Faro":** dos nodos estableciendo túnel `DIRECT`, deteniendo `faro-server` en vivo (`systemctl stop faro`) y manteniendo comunicación P2P continua con el Faro apagado.
+2. **Prueba en LAN sin salida a Internet:** dos nodos + `faro-server` local sin ruta WAN, comprobando cero dependencias externas.
+3. **Captura `.pcap` auditable (`tcpdump` / Wireshark):** mostrando en el cable el primer datagrama del handshake `IKpsk2` (**1218 bytes** híbrido PQ vs **96 bytes** clásico), la transición directa `IP_A <-> IP_B` (`ChaCha20-Poly1305`) y 0 bytes de tráfico de usuario hacia el Faro.
+
+---
+
+## 6. Conclusión Final
+
+Los 6 reportes de Hybrid Analysis / CrowdStrike Falcon Sandbox, la inspección binaria directa de `libxionia.so` y la validación sin caché de `crypto/{mlkem,mldsa,ed25519,ecdh}` + `pkg/{pq,session}` demuestran que `xionia-kernel` (`94b140e`):
 - Tiene **0% de detecciones antivirus** en toda la suite Android y Linux (`0/23`, `0/26`, `0/27`, `0/25`).
 - Presenta **0 conexiones ocultas y 0 escrituras fuera de `~/.xion/`** en ejecución real.
-- Incorpora **criptografía poscuántica híbrida (`X25519 + ML-KEM-768` / `IKpsk2`) activa tanto en `derinkuyu` como en `Saso-Lite-1.8.apk` y `Saso-2.2.0-opucodec.apk`**, sin rastreadores ni permisos encubiertos.
+- Incorpora **criptografía poscuántica híbrida (`X25519 + ML-KEM-768` / `IKpsk2`) verificada por vectores NIST/FIPS y activa tanto en `derinkuyu` como en `Saso-Lite-1.8.apk` y `Saso-2.2.0-opucodec.apk`**, sin rastreadores ni permisos encubiertos.
