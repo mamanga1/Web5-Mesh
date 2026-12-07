@@ -4,7 +4,7 @@
 kernel vive acá primero. Y desde v9.2, la Jaula es el taller completo —
 escribir, firmar, exportar, enviar, todo dentro del workspace soberano.
 
-Y desde `release-v15`, tres verdades que esta referencia ya no calla: el
+Y desde `release-v15` (hoy consolidado en `94b140e` · Sãso Lite `1.8` / Full `2.2`), tres verdades que esta referencia ya no calla: el
 kernel viaja con **criptografía poscuántica a bordo — y en la consola
 ya está viva** (§ 🔐) —, el faro de producción, kati, se opera **en
 remoto por SSH** (§ 📡), y la consola abre **la capa host del
@@ -469,7 +469,7 @@ sobre el MISMO mensaje, ambas obligatorias (`pkg/pq/firma.go`,
 |---|---|
 | Consola Derinkuyu | **Viva**: re-importá el peer con las 4 claves (`acl import <did> <ed> <x> <kem>`) en ambos nodos y el túnel pasa a híbrido solo. `share`/`whoami` ya muestran PubKem + Huella PQ |
 | node.key | Migración v2 atómica: semilla ML-KEM con backup `.bak`; si algo falla, arranca en legado — jamás pierde el DID |
-| APK SanJorge | **Sin PQ a propósito** (1.6): habla IK clásico con nodos PQ — la red no se parte. Cuando el SDK de zappa exporte/importe las 4 claves, sube a híbrido sin tocar nada más |
+| APK SanJorge / Sãso | **Sin PQ a propósito** (Lite `1.8.0+18` y Full `2.2.0+22` en `94b140e`): habla IK clásico con nodos PQ — la red no se parte. Mensajes y PTT Codec2 2400 bps (`__C2__`, tope 10 s) operan `DIRECT + RELAY`; VoIP (`amrnb`) opera `SOLO POR DIRECT`. Cuando el SDK exporte/importe las 4 claves, sube a híbrido sin tocar nada más |
 | Anti-impersonación | El chequeo PeerStatic-vs-ACL cubre ambas ramas (IK e IKpsk2): impostor = sesión descartada |
 
 Detalle fino: `AUDITORIA_33b8d17.md` §3 · `docs/ANEXO-DISENO-CRYPTO-PQ-v1.md` ·
@@ -750,7 +750,7 @@ sobreviven a los resets (residuo registrado; decisión del dueño si
 ---
 
 *Referencia completa de comandos de Derinkuyu — XionIA Kernel v9.2 ·
-parches 0016/0017 (`release-v15`) · remote nivel 1.2 · PQ viva ·
+base congelada `94b140e` (`0055+0056`, dic 2026 · Sãso Lite `1.8` / Full `2.2`) · remote nivel 1.2 · PQ viva ·
 Corrientes, Argentina* 🧉
 
 *Verificada contra `xionia-audit-33b8d17` (fuentes, 2026-11-21) y la
