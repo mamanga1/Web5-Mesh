@@ -34,6 +34,10 @@ solo letritas.
 * Si un par no logra perforar NAT tras su ventana de negociación (`Dial`), no
   se insiste en bucle contra el Faro: se asume su condición de red y queda en
   `relay` únicamente para mensajería liviana y señalización puntual.
+* **Estado vigente (`94b140e`, diciembre 2026):** mensajes y PTT Codec2 2400 bps
+  (`__C2__`, tope 10 s, carga liviana asincrónica) operan **`DIRECT + RELAY`**;
+  **VoIP (`amrnb`), archivos/XFER y túneles `remote` operan `SOLO POR DIRECT`**
+  hasta escalar a faros más potentes que incluyan **Edge Faros**.
 
 ### Regla 2 — Cero tormentas y cero ping-pong en el Faro
 
@@ -139,3 +143,5 @@ solo letritas.
 
 *Asentada como ley de arquitectura. Toda divergencia debe declararse en el
 parche y justificarse contra este documento.*
+
+*Vigente y verificada sobre base congelada `94b140e` (diciembre 2026).*
