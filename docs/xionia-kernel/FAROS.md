@@ -43,7 +43,7 @@ Todo mensaje al faro lleva **padding aleatorio de 50–200 bytes** (anti-DPI): u
 ### Requisitos
 
 - Cualquier Linux (x86 o ARM64: una Xeon, un Raspberry Pi, una TV Box)
-- Go 1.22+ (o el binario precompilado)
+- Go 1.27+ (o el binario precompilado)
 - **Puerto 443/UDP / 55123/UDP** (señalización + STUN — el corazón)
 - **Puerto 443/TCP / 8444/TCP** (WSS — fallback para redes restrictivas)
 - ~10 MB de RAM. Consume lo que un enchufe de 10W
@@ -168,6 +168,8 @@ sudo systemctl start faro
 
 **10.000 nodos ≈ 1.3 Mbps y 10 MB de RAM.** Un Raspberry Pi alimenta un pueblo entero. La entrada del registry son ~100 bytes en RAM: el faro es amnésico por diseño, no por escasez. Con una Netbook añeja de bajo consumo 24/7 (4 GB RAM), podés sostener sin despeinarte más de 100.000 nodos activos.
 
+> **Política operativa vigente:** mensajes y PTT (`__C2__` 2400 bps / `__VOZ__`) operan en **`DIRECT + RELAY`**; el **VoIP (`amrnb`) opera `SOLO POR DIRECT`** hasta escalar a faros más potentes que incluyan **Edge Faros**.
+
 ---
 
 ## Faros Semilla Oficiales
@@ -203,4 +205,4 @@ El círculo ya constituido sigue hablando directo (verificado en pruebas de camp
 
 ---
 
-Última actualización: Noviembre de 2026 — `xionia-kernel v9.2` (parches 0016/0017) en producción.
+Última actualización: Diciembre de 2026 — `xionia-kernel v9.2` · base congelada `94b140e` (`0055+0056` · Sãso Lite `1.8` / Full `2.2`) en producción.
