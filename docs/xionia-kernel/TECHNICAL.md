@@ -21,7 +21,7 @@ ANEXO-DISENO-CRYPTO-PQ-v1.md y CIRUGIA-9.2-PQ-SESION.md (la capa PQ).*
 ├─────────────────────────────────────────────────────┤
 │             pkg/sdk — LA FRONTERA                   │
 │   exports FFI/cgo · las claves JAMÁS cruzan ·       │
-│   cola de sondeo (msgCap 1000) · 24 símbolos ABI    │
+│   cola de sondeo (msgCap 1000) · 41 FFI + 7 JNI ABI │
 ├─────────────────────────────────────────────────────┤
 │             pkg/kernel — FSM orquestadora           │
 │   Send (direct→relay) · SendDirect (solo direct)    │
@@ -176,6 +176,7 @@ STUN (RFC 5389)                               → en el mismo puerto de señaliz
   cuando no hay túnel — el faro ve ciphertext opaco, nada más. Con el túnel
   establecido, el faro desaparece del camino (verificado: 20 min de chat
   directo con el faro caído).
+- **Política operativa vigente:** mensajes y PTT Codec2 2400 bps (`__C2__`) corren `DIRECT + RELAY`; VoIP (`amrnb`) corre **`SOLO POR DIRECT`** hasta escalar a faros más potentes que incluyan **Edge Faros**.
 - Capacidad medida: **10.000 nodos ≈ 1.3 Mbps y 10 MB de RAM.**
 
 ---
@@ -357,7 +358,7 @@ XFER3:<id>:<n>                        ACK (solo por SendDirect)
 
 ```bash
 go build ./... && go vet ./... && go test -race -count=1 ./...
-# 16/16 paquetes en verde — el detector de carreras limpio es obligatorio
+# 17/17 paquetes en verde — el detector de carreras limpio es obligatorio
 ```
 
 ### Build
@@ -490,8 +491,8 @@ Reproduce un paquete capturado: lo rechaza la ventana.
 | **v9.2 — capa PQ** | ✅ Producción (noviembre, main + tag v1.5) | IKpsk2 híbrido X25519 + ML-KEM-768 · node.key v2 · ACL de 4 claves · Huella PQ · co-firma ML-DSA-65 · go.mod 1.27 |
 | **remote — SSH por DID** | ✅ Producción (nivel 1.2) | Tres puertas · catálogo sellado · clave efímera por sesión · registro firmado · Ctrl+T — ver REMOTE-SSH-POR-DID.md |
 | **v9.2.4 — faro casamentero** | ✅ Producción | 0016: sin cuotas, rebind, trampa UDP 443 · 0017: antiflujo (cooldown, puerto estable, idempotencia) · release v1.5 |
-| **SanJorge 2.0 "zappa"** | 🔄 Siguiente hito | PQ en Android (`gomobile bind` de `pkg/pq` → `.aar`) + VoIP Opus por sesión híbrida — parches 0018-0023 |
-| **VoIP solo-direct** | 🔄 Diseño sellado | Frames Opus (60–120 B) por SendDirect — jamás relay. Señalización OFFER/ANSWER/BYE como payload de sesión. "El chat perdona 2s, una llamada no perdona 200ms." Cero servidores de voz. |
+| **Sãso 2.2 / Lite 1.8 (`94b140e`)** | ✅ Producción (diciembre) | Parches `0052–0056`: PTT Codec2 2400 bps (`__C2__`, tope 10 s, `DIRECT + RELAY`), alertas JNI en background, compatibilidad Lite 1.8 ↔ Full 2.2. PQ en Android pendiente a futuro |
+| **VoIP solo-direct** | ✅ Producción (`94b140e`) | Llamadas `amrnb` con señalización `CALL:*` por `SendDirect` — **`SOLO POR DIRECT`** hasta escalar a faros con **Edge Faros**. "El chat perdona 2s, una llamada no perdona 200ms." Cero servidores de voz. |
 | **Enjambre de faros serverless** | 🔄 Diseño aprobado | Buzón v1 por HTTPS/443 a dominios inocuos: anillo híbrido Cloudflare (Worker + Durable Objects) + faros soberanos (KATI, Oracle) — **CF nunca solo**. POST ≤4 KB · lectura única · TTL 120 s |
 | **XIP-1 «tarjeta sellada»** | 🔄 Diseño | Primer contacto sin canal privado: código corto humano + PAKE + blob efímero (TTL 15 min) en el buzón |
 | **Firma de binarios** | 🔄 Planificado | Hoy: SHA256SUMS verificado en cada release. Falta: firma Ed25519 del proyecto |
@@ -503,7 +504,7 @@ Reproduce un paquete capturado: lo rechaza la ventana.
 
 ---
 
-Última actualización: Noviembre de 2026 — kernel v9.2.4 (parches 0016/0017
-en producción) · release v1.5 · 16/16 paquetes en verde con `-race`
+Última actualización: Diciembre de 2026 — kernel v9.2.4 · base congelada `94b140e`
+(`0055+0056` · Sãso Lite `1.8` / Full `2.2`) · 17/17 paquetes en verde con `-race`
 
 *Documento técnico de XionIA — Fernando Martin Lopez, Corrientes, Argentina* 🧉
