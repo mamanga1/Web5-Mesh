@@ -251,7 +251,7 @@ de nadie para hacer lo propio.
 - Faro ciego operativo, cifrado E2E, shell, Jaula
 - Público: github.com/mamanga1/Web5-Mesh
 
-### Fase 2: El Kernel — xionia-kernel ✅ (en producción, v9.2.4 · release v1.5)
+### Fase 2: El Kernel — xionia-kernel ✅ (en producción, v9.2.4 · base congelada `94b140e`)
 - Túneles directos ICE (perfora NAT, CGNAT, VPNs dobles — validado)
 - Noise IK/IKpsk2 con Forward Secrecy por sesión y anti-suplantación de DID —
   desde v9.2, híbrido post-cuántico: X25519 + ML-KEM-768 (FIPS 203) en el
@@ -261,13 +261,15 @@ de nadie para hacer lo propio.
 - Auto-heal completo: 8 gatillos independientes
 - El faro casamentero: rebind sin cuotas, cooldown, puerto local estable
   y trampa UDP 443
-- Piel Android (SanJorge 1.6) con testigo DIRECT/BLIND RELAY
+- Piel Android Sãso (Lite `1.8.0+18` y Full `2.2.0+22`) con testigo DIRECT/BLIND RELAY,
+  alertas JNI en background y PTT Codec2 2400 bps (`__C2__`, tope 10 s, `DIRECT + RELAY`)
 - XFER de archivos por los túneles (consola)
 - La consola como taller: workspace + firma + archivos
 
 ### Fase 3: La Voz y la Escala
-- **VoIP solo-direct (SanJorge 2.0 «zappa»):** voz Opus como un canal más de
-  la sesión híbrida — frames chicos por el camino directo, jamás relay.
+- **VoIP solo-direct (Sãso 2.2 «zappa» ✅ en producción):** llamadas `amrnb` por
+  `SendDirect` — **`SOLO POR DIRECT`** hasta escalar a faros más potentes que incluyan
+  **Edge Faros** (mensajes y PTT Codec2 2400 bps operan `DIRECT + RELAY`).
   "El chat perdona 2s, una llamada no perdona 200ms": el audio en tiempo
   real como detector de mentirosos del kernel
 - **Enjambre de faros:** buzón efímero por HTTPS/443 — anillo híbrido
