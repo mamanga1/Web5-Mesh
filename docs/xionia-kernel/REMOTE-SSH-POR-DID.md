@@ -1,6 +1,6 @@
 # DerinKuyu-SSH — Administración remota por DID (comando `remote`)
 
-**Referencia técnica completa** · `xionia-kernel` v9.2.4 · noviembre de 2026 · **nivel 1.2**
+**Referencia técnica completa** · `xionia-kernel` v9.2.4 · base congelada `94b140e` (diciembre de 2026) · **nivel 1.2**
 **Línea de producto:** DerinKuyu-SSH (gratuita) · **Multitarea:** Ctrl+T (§8.1) · **Diseño de referencia:** MEMO-INTERNO-TUNEL-SSH-POR-DID, directivas D1–D10 · **Evidencia:** `captura-test.txt` (test real entre dos nodos, 5–6/11/2026) · túnel sobre canal híbrido PQ (18/11/2026, §14)
 
 ---
@@ -307,7 +307,7 @@ Límite declarado: esto acredita la integridad criptográfica del registro. No c
 | ROOT_ADMIN todo-o-nada | Habilita la capa host completa, DID por DID | Granularidad jaula/host/bastión — siguiente escalón del catálogo |
 | Revocación no corta túneles abiertos | Los túneles ya abiertos siguen hasta cerrarse (propiedad documentada) | Corte inmediato, en evaluación |
 | Doble NAT restrictivo | El test cubrió camino directo; doble NAT de ambos lados pendiente | Gate de campo en cola |
-| Frontera SDK | `remote.go` consume `pkg/kernel` directo | Frontera SDK en v9.3 |
+| Frontera SDK | `remote.go` consume `pkg/kernel` directo | Frontera SDK / futura solapa en Sãso Full |
 | Aceptación manual | Las puertas viven en la consola, con humano presente | Daemon desatendido (`xionia-node`) = Fase B |
 
 ---
@@ -345,8 +345,8 @@ Transcripción completa de ambas consolas: `captura-test.txt`.
 
 **No es una VPN.** El túnel `ip:puerto` arbitrario está prohibido por diseño (directiva D7): la capa 3 (otros hosts de la LAN del nodo) se alcanzará únicamente por alias del catálogo sellado — la IP de destino nunca sale del nodo. No hay cliente SSH propio ni fork de `sshd`: OpenSSH de stock en ambos extremos.
 
-**Hoja de ruta (en orden):** granularidad del catálogo → UX-1 multitarea de la consola **✅ resuelta: Ctrl+T, §8.1** → UX-2 multi-consola simultánea (N canales sobre la misma sesión Noise) → Fase B daemon desatendido → frontera SDK (v9.3) → capa post-cuántica **✅ resuelta en v9.2: la sesión que carga el túnel es IKpsk2 híbrida (X25519 + ML-KEM-768) cuando ambos pares tienen la 4ª clave — remote no tocó una línea, invisible por diseño**. La evolución no agrega privilegios ni toca el transporte: mejora la experiencia de operación sin sacrificar aislamiento, identidad, autorización ni trazabilidad.
+**Hoja de ruta (en orden):** granularidad del catálogo → UX-1 multitarea de la consola **✅ resuelta: Ctrl+T, §8.1** → UX-2 multi-consola simultánea (N canales sobre la misma sesión Noise) → Fase B daemon desatendido → frontera SDK (futura solapa en Sãso Full) → capa post-cuántica **✅ resuelta en v9.2: la sesión que carga el túnel es IKpsk2 híbrida (X25519 + ML-KEM-768) cuando ambos pares tienen la 4ª clave — remote no tocó una línea, invisible por diseño**. La evolución no agrega privilegios ni toca el transporte: mejora la experiencia de operación sin sacrificar aislamiento, identidad, autorización ni trazabilidad.
 
 ---
 
-*DerinKuyu-SSH v9.2 (nivel 1.2) — línea gratuita del proyecto XionIA. XionIA aporta la infraestructura de confianza y comunicación; DerinKuyu aporta el control operativo.*
+*DerinKuyu-SSH v9.2 (nivel 1.2 · vigente en base congelada `94b140e`, diciembre de 2026) — línea gratuita del proyecto XionIA. XionIA aporta la infraestructura de confianza y comunicación; DerinKuyu aporta el control operativo.*
