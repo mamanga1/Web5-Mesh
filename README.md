@@ -1,3 +1,7 @@
+⚠️ PROYECTO HISTÓRICO / RETIRADO: Este repositorio ha quedado deprecado y sin soporte de Faros. El desarrollo activo, el nuevo kernel con soporte post-cuántico (ML-KEM-768), la consola y los binarios oficiales se encuentran en mamanga1/xionia-dist.
+
+
+
 <div align="center">
 
 ![Go](https://img.shields.io/badge/Go-1.21+-00ADD8?style=flat&logo=go&logoColor=white)
